@@ -18,6 +18,7 @@ import RuleForm from './components/RuleForm.vue';
 import Modal from './components/Modal.vue';
 import { getLocalSpace } from './local-space';
 import SmsPicker from './components/SmsPicker.vue';
+import { localOnly } from '../platform';
 const offline = ref(!navigator.onLine);
 const unlockPage = ref<InstanceType<typeof Unlock>>();
 const route = useRoute();
@@ -142,7 +143,7 @@ onMounted(() => {
     <div class="app-main">
       <header class="topbar">
         <RouterLink to="/books" class="book-title"
-          ><small>我的账本</small
+          ><small>{{ localOnly ? 'Dev · 仅本地' : '我的账本' }}</small
           ><span>{{ currentLedger?.data.name || '选择或取回账本' }}<Icon name="down" :size="16" /></span
         ></RouterLink>
         <div class="top-actions">

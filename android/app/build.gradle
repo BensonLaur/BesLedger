@@ -27,6 +27,18 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // 只隔离安装标识，Java 命名空间和正式升级路径保持不变。
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-dev"
+        }
+        // 独立的模拟器包不继承 src/debug，也绝不作为 Dev 产物上传。
+        emulator {
+            initWith debug
+            applicationIdSuffix ".emulator"
+            versionNameSuffix "-emulator"
+            matchingFallbacks = ['debug']
+        }
         release {
             signingConfig signingConfigs.release
             minifyEnabled false

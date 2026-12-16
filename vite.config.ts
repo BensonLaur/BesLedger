@@ -2,6 +2,26 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { cpus } from 'node:os';
+
+function prepareWorkbox() {
+  // 部分 Android proot 读不到 CPU 列表，Terser 默认创建 0 个线程，导致 SW 构建悬空。
+  if (cpus().length) return;
+  const fromPwa = createRequire(createRequire(import.meta.url).resolve('vite-plugin-pwa'));
+  const workbox = fromPwa.resolve('workbox-build');
+  const load = createRequire(workbox);
+  const id = load.resolve('@rollup/plugin-terser');
+  const terser = load(id);
+  const entry = load.cache[id]!;
+  // Workbox 7 的 generateSW 未暴露 maxWorkers。仅在它同步加载插件时替换工厂，随后立即还原。
+  try {
+    entry.exports = (options: object) => terser({ ...options, maxWorkers: 1 });
+    load(workbox);
+  } finally {
+    entry.exports = terser;
+  }
+}
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'android' ? '/' : '/BesLedger/',
@@ -23,6 +43,7 @@ export default defineConfig(({ mode }) => ({
       : [
           VitePWA({
             registerType: 'prompt',
+            integration: { beforeBuildServiceWorker: prepareWorkbox },
             includeAssets: ['icon.svg', 'icon-180.png'],
             manifest: {
               name: 'Bes记账 · BesLedger',

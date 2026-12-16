@@ -3,9 +3,11 @@ import { Browser } from '@capacitor/browser';
 import { AuthorizationInvalid, parseTokenReply, type AuthTokens } from './tokens';
 import { githubApp } from './app';
 import { nativeAuthorization } from './native-auth';
+import { canAuthorize } from '../../platform';
 const service = import.meta.env.VITE_AUTH_SERVICE as string | undefined;
-export const authConfigured = !!githubApp && (Capacitor.isNativePlatform() || !!service);
-export const installationUrl = githubApp ? `https://github.com/apps/${githubApp.slug}/installations/new` : '';
+export const authConfigured = canAuthorize && !!githubApp && (Capacitor.isNativePlatform() || !!service);
+export const installationUrl =
+  canAuthorize && githubApp ? `https://github.com/apps/${githubApp.slug}/installations/new` : '';
 export type DeviceCode = {
   device_code: string;
   user_code: string;
@@ -45,6 +47,7 @@ export async function startAuthorization(): Promise<DeviceCode> {
   return code;
 }
 export async function openAuthorization(url: string): Promise<void> {
+  if (!canAuthorize) throw new Error('测试版本不允许真实 GitHub 授权');
   if (url !== 'https://github.com/login/device' && (!installationUrl || url !== installationUrl))
     throw new Error('授权地址不受信任');
   if (Capacitor.isNativePlatform()) await Browser.open({ url });

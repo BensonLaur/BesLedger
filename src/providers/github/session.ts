@@ -3,7 +3,7 @@ import { decrypt, encrypt } from '../../crypto/vault';
 import type { CredentialBackend, StoredCredential } from '../../storage/credentials';
 import { GitHub, type GitHubUser } from './client';
 import { AuthorizationInvalid, tokensSchema, type AuthTokens } from './tokens';
-import { githubApp, sameApp, type GitHubAppIdentity } from './app';
+import { githubApi, githubApp, sameApp, type GitHubAppIdentity } from './app';
 
 const userSchema = z.object({ id: z.number().int().positive(), login: z.string().min(1).max(100) });
 const sessionSchema = z.object({
@@ -241,7 +241,7 @@ export class GitHubSession {
         token = stored.value.tokens.accessToken;
       this.active(generation);
       if (this.verifiedToken !== token) {
-        const identity = await request('https://api.github.com/user', token);
+        const identity = await request(githubApi('/user'), token);
         this.active(generation);
         if (identity.status === 401) {
           if (attempt === 1) return this.invalidate(stored.row);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { canAuthorize, platform } from '../../platform';
 
 export const appIdentitySchema = z.object({
   id: z.number().int().positive(),
@@ -17,7 +18,18 @@ const parsed = appIdentitySchema.safeParse({
   clientId: import.meta.env.VITE_GITHUB_APP_CLIENT_ID,
   slug: import.meta.env.VITE_GITHUB_APP_SLUG,
 });
-export const githubApp = parsed.success ? parsed.data : undefined;
+// 模拟器只接受虚构身份；即使未挂接测试拦截器，也不能回退到 GitHub。
+export const githubApp =
+  platform === 'emulator'
+    ? { id: 7, clientId: 'IvFixtureOnly', slug: 'besledger-fixture' }
+    : canAuthorize && parsed.success
+      ? parsed.data
+      : undefined;
+
+export function githubApi(path: string): string {
+  if (platform === 'dev') throw new Error('开发版仅支持本地记账');
+  return (platform === 'emulator' ? 'https://besledger-fixture.invalid' : 'https://api.github.com') + path;
+}
 export function sameApp(a: GitHubAppIdentity, b?: GitHubAppIdentity): boolean {
   return !!b && a.id === b.id && a.clientId === b.clientId && a.slug === b.slug;
 }

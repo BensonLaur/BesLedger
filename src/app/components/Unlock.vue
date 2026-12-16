@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { getLocalSpace } from '../local-space';
+import { canAuthorize, localOnly } from '../../platform';
 import { backupError } from '../backup-error';
 import RecoveryKey from './RecoveryKey.vue';
 import brandIcon from '../../assets/brand.svg?no-inline';
@@ -237,7 +238,9 @@ async function choose(event: Event) {
 <template>
   <main class="welcome">
     <div class="welcome-brand">
-      <img :src="brandIcon" alt="Bes记账钱包图标" /><span>Bes记账<small>让每一笔，都心中有数。</small></span>
+      <img :src="brandIcon" alt="Bes记账钱包图标" /><span v-if="localOnly"
+        >Bes记账 Dev<small>仅限虚构数据 · 不读取短信或同步</small></span
+      ><span v-else>Bes记账<small>让每一笔，都心中有数。</small></span>
     </div>
     <slot name="update" />
     <section v-if="loaded" class="welcome-card" aria-labelledby="welcome-title">
@@ -494,7 +497,7 @@ async function choose(event: Event) {
           }}
         </button>
         <button
-          v-if="!exists && mode === 'default'"
+          v-if="canAuthorize && !exists && mode === 'default'"
           type="button"
           class="text-button full welcome-backup-link"
           :disabled="ui.busy"

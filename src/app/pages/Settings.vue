@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { Capacitor } from '@capacitor/core';
+import { localOnly } from '../../platform';
 import { version as appVersion } from '../../../package.json';
 import { restoreEntity } from '../../domain/ledger';
 import { list } from '../../domain/model';
@@ -252,14 +253,17 @@ async function restore() {
       <p class="hint">备份文件保存账目，恢复密钥用于重设密码。请分别妥善保存。</p>
     </section>
     <section class="card settings-sync-group">
-      <h2>跨设备同步</h2>
+      <h2>{{ localOnly ? '开发版 · 仅本地' : '跨设备同步' }}</h2>
       <div class="settings-actions">
         <RouterLink to="/books"
-          ><Icon name="book" /><span>账本管理<small>选择上传、下载或同步哪本账</small></span
+          ><Icon name="book" /><span
+            >账本管理<small>{{
+              localOnly ? '请勿导入正式账本或备份' : '选择上传、下载或同步哪本账'
+            }}</small></span
           ><Icon name="right"
         /></RouterLink>
       </div>
-      <GitHubConnection compact />
+      <GitHubConnection v-if="!localOnly" compact />
     </section>
     <section class="card">
       <h2>隐私与帮助</h2>
@@ -268,11 +272,13 @@ async function restore() {
           <Icon name="delete" /><span>回收站<small>找回已删除的账目</small></span
           ><Icon name="right" /></button
         ><button v-if="Capacitor.isNativePlatform()" @click="ui.smsPicker = true">
-          <Icon name="receipt" /><span>从银行短信导入<small>勾选后识别，再由你确认</small></span
+          <Icon name="receipt" /><span
+            >{{ localOnly ? '粘贴虚构短信' : '从银行短信导入'
+            }}<small>{{ localOnly ? '开发版不读取收件箱' : '勾选后识别，再由你确认' }}</small></span
           ><Icon name="right" />
         </button>
       </div>
-      <details class="help-details">
+      <details v-if="!localOnly" class="help-details">
         <summary>记账、登录与同步有什么区别？</summary>
         <p>资金账户是现金、银行卡等；账本用来整理账目；GitHub 账号只提供可选同步。</p>
         <p>
@@ -287,7 +293,8 @@ async function restore() {
       </details>
       <details class="help-details">
         <summary>短信与数据保护</summary>
-        <p>所有短信在本机识别。读取权限被拒绝时，可继续在备注粘贴。原始短信不会发送给登录服务。</p>
+        <p v-if="localOnly">开发版不申请短信权限，请只粘贴虚构样例。</p>
+        <p v-else>所有短信在本机识别。读取权限被拒绝时，可继续在备注粘贴。原始短信不会发送给登录服务。</p>
         <p>账户余额只包含本机已有账目。周期账在打开应用时补生成，关闭后的准时提醒尚不支持。</p>
         <p>
           卸载、清除应用或站点数据会丢失本地账目，请先导出备份并独立保存恢复密钥。系统权限与安装渠道可能不同，尚未完成应用商店审核。
@@ -302,7 +309,7 @@ async function restore() {
       </button>
     </section>
     <section class="settings-version">
-      <p class="hint">BesLedger {{ appVersion }} · 人民币 · 本地加密</p>
+      <p class="hint">BesLedger {{ appVersion }}{{ localOnly ? '-dev' : '' }} · 人民币 · 本地加密</p>
       <a
         href="https://github.com/BensonLaur/BesLedger"
         target="_blank"

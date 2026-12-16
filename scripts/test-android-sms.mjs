@@ -1,8 +1,8 @@
 import { chromium } from 'playwright';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { emulatorPkg as pkg, emulatorComponent as mainComponent } from './android-debug-target.mjs';
 const serial = 'emulator-5556';
-const pkg = 'com.bensoftware.besledger';
 const adbPath = process.env.BESLEDGER_ADB;
 if (!adbPath) throw Error('Set BESLEDGER_ADB');
 const adb = (...args) =>
@@ -67,7 +67,7 @@ try {
   // 只清理隔离模拟器内本脚本使用的虚构应用状态。
   adb('shell', 'pm', 'clear', pkg);
   adb('shell', 'pm', 'grant', pkg, 'android.permission.READ_SMS');
-  adb('shell', 'am', 'start', '-n', pkg + '/.MainActivity');
+  adb('shell', 'am', 'start', '-n', mainComponent);
   await connect();
   const password = 'fictional-sms-emulator-passphrase';
   await page.getByLabel('账本名称').fill('虚构 Android 短信验收');
@@ -131,7 +131,7 @@ try {
   console.log('Android inbox query, filtering, review and batch save passed');
   await disconnect();
   adb('shell', 'am', 'force-stop', pkg);
-  adb('shell', 'am', 'start', '-n', pkg + '/.MainActivity');
+  adb('shell', 'am', 'start', '-n', mainComponent);
   await connect();
   await page.getByLabel('解锁密码', { exact: true }).fill(password);
   await page.getByRole('button', { name: '打开账本', exact: true }).click();

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 保留钱包轮廓，DEV 字样置于自适应图标安全区内。 -->
+    <path android:fillColor="#322C75"
+        android:pathData="M26,48V41Q26,35 33,34L70,27Q79,25 79,34V48Z" />
+    <path android:fillColor="#A8F3D8"
+        android:pathData="M32,45V42Q32,40 35,39L70,33Q73,32 73,35V45Z" />
+    <path android:fillColor="#322C75"
+        android:pathData="M31,42H77Q84,42 84,49V72Q84,79 77,79H31Q24,79 24,72V49Q24,42 31,42Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M34,53V68H37Q44,68 44,60.5Q44,53 37,53ZM58,53H50V68H58M50,60.5H57M63,53L68.5,68L74,53" />
+</vector>

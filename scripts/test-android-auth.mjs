@@ -2,11 +2,11 @@ import { _android as android } from 'playwright';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { unlockKey, deriveCredentialKey, encrypt } from '../src/crypto/vault.ts';
+import { emulatorPkg as pkg, emulatorComponent as mainComponent, fixtureApp } from './android-debug-target.mjs';
 
 const adbPath = process.env.BESLEDGER_ADB;
 if (!adbPath) throw new Error('Set BESLEDGER_ADB');
-const serial = 'emulator-5556',
-  pkg = 'com.bensoftware.besledger';
+const serial = 'emulator-5556';
 const adb = (...args) =>
   execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', windowsHide: true });
 if (!adb('emu', 'avd', 'name').includes('BesLedgerTestApi36'))
@@ -57,11 +57,7 @@ try {
         tokens: {
           accessToken: 'ghu_fictionalNative',
           refreshToken: 'fictional-native-refresh',
-          app: {
-            id: Number(process.env.BESLEDGER_TEST_APP_ID),
-            clientId: process.env.BESLEDGER_TEST_APP_CLIENT_ID,
-            slug: process.env.BESLEDGER_TEST_APP_SLUG,
-          },
+          app: fixtureApp,
         },
       },
       authKey,
@@ -87,7 +83,7 @@ try {
   adb('shell', 'svc', 'wifi', 'disable');
   adb('shell', 'svc', 'data', 'disable');
   adb('shell', 'am', 'force-stop', pkg);
-  adb('shell', 'am', 'start', '-n', `${pkg}/.MainActivity`);
+  adb('shell', 'am', 'start', '-n', mainComponent);
   await connect();
   await unlock();
   await expect(page.getByRole('button', { name: '退出 GitHub', exact: true })).toBeVisible();

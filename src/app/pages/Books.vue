@@ -23,6 +23,7 @@ import { applySyncReview } from '../../sync/review';
 import { type SyncKeyLease } from '../../storage/vault';
 import { type Repository } from '../../providers/github/client';
 import { getLocalSpace } from '../local-space';
+import { localOnly } from '../../platform';
 import GitHubConnection from '../components/GitHubConnection.vue';
 import Modal from '../components/Modal.vue';
 import Icon from '../components/Icon.vue';
@@ -535,7 +536,11 @@ const deletedBooks = computed(() =>
       <Icon name="plus" />新建账本
     </button>
   </div>
-  <div class="book-intro">
+  <div v-if="localOnly" class="book-intro">
+    <h2>Dev · 本地测试账本</h2>
+    <p>仅使用虚构数据。开发版不登录 GitHub，也不上传或取回账本。</p>
+  </div>
+  <div v-else class="book-intro">
     <h2>{{ ledgers.length ? '选择要使用或同步的账本' : '从其他设备取回账本' }}</h2>
     <p>本地账本无需登录。需要换设备时，再启用跨设备同步；登录不会上传或替换账目。</p>
   </div>
@@ -543,7 +548,9 @@ const deletedBooks = computed(() =>
     正在检查云端账本，尚未上传任何账目…
   </p>
   <p v-else-if="auth && cloudState.phase === 'ready'" class="scope-note">连接已就绪，选择要同步的账本。</p>
-  <p v-if="!online" class="warning-panel">当前离线，已有账本仍可记账。云端是否有新内容，需要联网后检查。</p>
+  <p v-if="!online && !localOnly" class="warning-panel">
+    当前离线，已有账本仍可记账。云端是否有新内容，需要联网后检查。
+  </p>
   <section v-if="ledgers.length" class="section">
     <h2>这里的账本</h2>
     <div class="book-grid">
@@ -604,7 +611,9 @@ const deletedBooks = computed(() =>
       </article>
     </div>
   </section>
-  <GitHubConnection v-if="!auth" key="login" /><GitHubConnection v-else key="connected" compact />
+  <template v-if="!localOnly">
+    <GitHubConnection v-if="!auth" key="login" /><GitHubConnection v-else key="connected" compact />
+  </template>
   <section v-if="cloudOnly.length" class="section">
     <h2>其他设备已上传的账本</h2>
     <p class="hint">尚未下载到这里。验证原设备恢复密钥后，可先预览再添加。</p>
@@ -640,7 +649,8 @@ const deletedBooks = computed(() =>
         {{ pendingCount(book.id) ? '核对差异' : '同步删除' }}
       </button>
     </div>
-    <p class="hint">同步删除后，其他设备也会收到。需要找回时，请到“我的 → 回收站”恢复，再同步。</p>
+    <p v-if="localOnly" class="hint">需要找回时，请到“我的 → 回收站”恢复。</p>
+    <p v-else class="hint">同步删除后，其他设备也会收到。需要找回时，请到“我的 → 回收站”恢复，再同步。</p>
   </section>
   <section v-if="auth" class="card section">
     <h2>检查同步连接</h2>

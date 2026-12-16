@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bes记账 模拟器专用</string>
+    <string name="title_activity_main">@string/app_name</string>
+    <string name="package_name">com.bensoftware.besledger.emulator</string>
+    <string name="custom_url_scheme">@string/package_name</string>
+</resources>

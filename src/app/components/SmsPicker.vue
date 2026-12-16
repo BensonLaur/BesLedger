@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
+import { canReadInbox, localOnly } from '../../platform';
 import { categories } from '../../domain/categories';
 import { money } from '../../domain/money';
 import {
@@ -39,9 +40,8 @@ function lastSender() {
   }
   return '95588';
 }
-const android = Capacitor.getPlatform() === 'android';
 const ledgerId = currentLedger.value?.id ?? '';
-const source = ref<'inbox' | 'paste'>(android ? 'inbox' : 'paste');
+const source = ref<'inbox' | 'paste'>(canReadInbox ? 'inbox' : 'paste');
 const sender = ref(lastSender());
 const start = ref(dayAdd(today(), -6));
 const end = ref(today());
@@ -117,6 +117,7 @@ async function find() {
   try {
     let messages: SmsMessage[];
     if (source.value === 'inbox') {
+      if (!canReadInbox) throw new Error('当前版本仅支持粘贴短信');
       if (!consent.value) throw new Error('请先同意读取本次选定范围');
       if (
         !validTime(`${start.value}T00:00:00`) ||
@@ -236,7 +237,7 @@ async function save() {
       <div v-else class="sms-source-heading">
         <span class="hint">{{ currentLedger?.data.name }}</span>
         <button
-          v-if="android"
+          v-if="canReadInbox"
           type="button"
           class="text-button"
           :disabled="busy"
@@ -268,7 +269,7 @@ async function save() {
         <small class="hint">为展示候选会读取原文。每次最多 31 天、200 条候选。</small>
       </fieldset>
       <label v-else class="sms-paste"
-        >银行交易短信
+        >{{ localOnly ? '请仅粘贴虚构短信，Dev 不读取收件箱' : '银行交易短信' }}
         <textarea
           v-model="paste"
           rows="3"

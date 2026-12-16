@@ -3,21 +3,18 @@ import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { deriveCredentialKey, encrypt, importKey, recoveryText, unlockKey } from '../src/crypto/vault.ts';
 import { githubSyncFixture } from '../tests/support/github-sync-fixture.ts';
+import {
+  pkg as devPkg, mainComponent as devComponent,
+  emulatorPkg as pkg, emulatorComponent as mainComponent, fixtureApp as app,
+} from './android-debug-target.mjs';
 
 const adbPath = process.env.BESLEDGER_ADB;
 if (!adbPath) throw new Error('Set BESLEDGER_ADB');
-const serial = process.env.BESLEDGER_TEST_SERIAL || 'emulator-5556',
-  pkg = 'com.bensoftware.besledger';
+const serial = process.env.BESLEDGER_TEST_SERIAL || 'emulator-5556';
 const adb = (...args) =>
   execFileSync(adbPath, ['-s', serial, ...args], { encoding: 'utf8', windowsHide: true });
-if (!/BesLedger(Test|Ui)Api36/.test(adb('emu', 'avd', 'name')) || !serial.startsWith('emulator-'))
+if (!/^emulator-\d+$/.test(serial) || !/^BesLedger(Test|Ui)Api36$/.test(adb('emu', 'avd', 'name').split(/\r?\n/)[0]))
   throw new Error('Only isolated emulator allowed');
-const app = {
-  id: Number(process.env.BESLEDGER_TEST_APP_ID),
-  clientId: process.env.BESLEDGER_TEST_APP_CLIENT_ID,
-  slug: process.env.BESLEDGER_TEST_APP_SLUG,
-};
-if (!app.id || !app.clientId || !app.slug) throw new Error('Set public test App identity');
 const password = 'fictional-native-sync-password';
 const remote = githubSyncFixture(app.id);
 const ledgerId = crypto.randomUUID(),
@@ -50,13 +47,13 @@ async function disconnect() {
   if (forwardedPort) adb('forward', '--remove', `tcp:${forwardedPort}`);
   forwardedPort = undefined;
 }
-async function connect() {
+async function connect(target = pkg) {
   let socket;
   // 重启后必须连接当前应用进程的套接字，不能复用已退出 WebView 的调试目标。
   for (let attempt = 0; attempt < 60; attempt++) {
     let pid = '';
     try {
-      pid = adb('shell', 'pidof', pkg).trim();
+      pid = adb('shell', 'pidof', target).trim();
     } catch {
       // Activity 启动返回时，进程可能还未创建。
     }
@@ -76,7 +73,7 @@ async function connect() {
   page = context.pages()[0];
   if (!page) throw new Error('Current application page unavailable');
   page.setDefaultTimeout(30000);
-  await page.route('https://api.github.com/**', async (route) => {
+  await page.route('https://besledger-fixture.invalid/**', async (route) => {
     const req = route.request(),
       reply = remote.handle(req.url(), req.method(), req.postData() ? req.postDataJSON() : undefined);
     await route.fulfill({ status: reply.status, json: reply.body });
@@ -87,7 +84,7 @@ async function connect() {
 async function restart() {
   await disconnect();
   adb('shell', 'am', 'force-stop', pkg);
-  adb('shell', 'am', 'start', '-n', `${pkg}/.MainActivity`);
+  adb('shell', 'am', 'start', '-n', mainComponent);
   await connect();
 }
 const native = (method, options = {}) =>
@@ -118,16 +115,47 @@ async function sync() {
   await expect(page.getByRole('status')).toContainText('同步成功', { timeout: 30000 });
   await expect(card.getByText('上次同步成功', { exact: true })).toBeVisible();
 }
-try {
-  adb('shell', 'am', 'start', '-n', `${pkg}/.MainActivity`);
-  await connect();
-  await page.getByLabel('账本名称').fill('虚构 Android 本地账');
+async function createBook(name) {
+  await page.getByLabel('账本名称').fill(name);
   await page.getByLabel('解锁密码', { exact: true }).fill(password);
   await page.getByLabel('再次输入密码', { exact: true }).fill(password);
   await page.getByRole('button', { name: '创建账本' }).click();
   await page.getByLabel('我已独立保存恢复密钥').check();
   await page.getByRole('button', { name: '进入账本' }).click();
   await expect(page.getByRole('link', { name: '我的', exact: true }).first()).toBeVisible();
+}
+async function checkDev() {
+  adb('shell', 'am', 'start', '-n', devComponent);
+  await connect(devPkg);
+  await expect(page.getByText('仅限虚构数据 · 不读取短信或同步')).toBeVisible();
+  await expect(page.getByText('从其他设备取回账本')).toHaveCount(0);
+  expect(await page.evaluate(() => window.Capacitor.isPluginAvailable('SmsInbox'))).toBe(false);
+  await createBook('虚构 Dev 隔离验收');
+  await page.goto('https://localhost/#/settings');
+  await expect(page.getByText('开发版 · 仅本地')).toBeVisible();
+  await expect(page.locator('.connection-summary')).toHaveCount(0);
+  await page.getByRole('button', { name: /粘贴虚构短信/ }).click();
+  await expect(page.locator('.sms-paste textarea')).toBeVisible();
+  await expect(page.getByText('从收件箱查找')).toHaveCount(0);
+  await disconnect();
+  adb('shell', 'am', 'force-stop', devPkg);
+  adb('shell', 'am', 'start', '-n', devComponent);
+  await connect(devPkg);
+  await unlock();
+  await expect(page.locator('.book-title')).toContainText('虚构 Dev 隔离验收');
+  await disconnect();
+  adb('shell', 'am', 'force-stop', devPkg);
+}
+try {
+  // 现有工作流已安装待上传的 Dev。先验实际产物，再仅在指定模拟器安装独立测试包。
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    await checkDev();
+    execFileSync('python3', ['scripts/verify_android_apk.py', 'emulator']);
+    adb('install', 'android/app/build/outputs/apk/emulator/app-emulator.apk');
+  }
+  adb('shell', 'am', 'start', '-n', mainComponent);
+  await connect();
+  await createBook('虚构 Android 本地账');
   const record = (await native('read')).value,
     saved = (await native('readCredential')).value;
   if (saved?.payload) throw new Error('Existing credential must not be overwritten');

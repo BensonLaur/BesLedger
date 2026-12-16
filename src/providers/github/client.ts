@@ -1,5 +1,11 @@
 import { decode, encode, envelopeSchema } from '../../crypto/vault';
-import { assertMinimalPermissions, validRepositoryName, githubApp, type GitHubAppIdentity } from './app';
+import {
+  assertMinimalPermissions,
+  validRepositoryName,
+  githubApp,
+  githubApi,
+  type GitHubAppIdentity,
+} from './app';
 export class GitHubError extends Error {
   constructor(
     public status: number,
@@ -41,7 +47,7 @@ export class GitHub {
     private app: GitHubAppIdentity | undefined = githubApp,
   ) {}
   async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    const response = await this.transport(`https://api.github.com${path}`, {
+    const response = await this.transport(githubApi(path), {
       method,
       headers: {
         Accept: 'application/vnd.github+json',

@@ -7,6 +7,7 @@ import { generateDue } from '../domain/recurring';
 import { GitHubSession, type Login } from '../providers/github/session';
 import { refreshAuthorization } from '../providers/github/auth';
 import { credentialBackend } from '../storage/credentials';
+import { localOnly } from '../platform';
 
 export const vault = new Vault(backend());
 export const state = shallowRef<State>();
@@ -59,8 +60,9 @@ export const githubSession = new GitHubSession(
     if (message) ui.notice = message;
   },
 );
-githubSession.observe();
+if (!localOnly) githubSession.observe();
 export async function restoreLogin(): Promise<void> {
+  if (localOnly) return;
   try {
     await githubSession.resume(await vault.credentialKey());
   } catch (error) {
