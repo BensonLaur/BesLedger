@@ -4,4 +4,5 @@
     <!-- 日用机 Dev 只访问 APK 内置资源和本地虚构账本。 -->
     <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 </manifest>
